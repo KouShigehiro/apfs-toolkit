@@ -1,0 +1,345 @@
+<Window x:Class="Apfs.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="APFS 设备"
+        Height="760" Width="1180"
+        MinHeight="600" MinWidth="960"
+        Background="{StaticResource WindowBackground}"
+        WindowStartupLocation="CenterScreen"
+        AllowDrop="True"
+        Drop="OnWindowDrop"
+        DragOver="OnWindowDragOver">
+    <DockPanel LastChildFill="True">
+
+        <!-- ===== 底部栏：容量条 + 状态（对应 Apple 设备底部 App/文档与数据 条） ===== -->
+        <Border DockPanel.Dock="Bottom" Background="#141415" BorderBrush="{StaticResource PanelBorder}"
+                BorderThickness="0,1,0,0" Padding="20,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Width="340" Height="6" CornerRadius="3" Background="#2C2C2E" ClipToBounds="True" Margin="0,0,12,0">
+                        <StackPanel Orientation="Horizontal">
+                            <Border x:Name="UsageUsedBar" Width="0" Height="6" Background="{StaticResource OrangeBrush}" />
+                            <Border x:Name="UsageFreeBar" Width="0" Height="6" Background="{StaticResource AccentBrush}" />
+                        </StackPanel>
+                    </Border>
+                    <TextBlock x:Name="TxtUsageLegend" Text="未打开容器" Foreground="{StaticResource MutedBrush}"
+                               FontSize="11.5" VerticalAlignment="Center" />
+                </StackPanel>
+
+                <TextBlock x:Name="TxtStatus" Grid.Column="2" Text="就绪" Foreground="{StaticResource MutedBrush}"
+                           FontSize="11.5" VerticalAlignment="Center" HorizontalAlignment="Right"
+                           TextTrimming="CharacterEllipsis" MaxWidth="560" />
+            </Grid>
+        </Border>
+
+        <!-- ===== 主体：侧栏 + 主内容 ===== -->
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="230" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- 侧栏 -->
+            <Border Grid.Column="0" Background="{StaticResource SidebarBackground}"
+                    BorderBrush="{StaticResource PanelBorder}" BorderThickness="0,0,1,0">
+                <DockPanel>
+
+                    <!-- 应用标题 -->
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="16,16,16,8">
+                        <Border Width="28" Height="28" CornerRadius="7" Background="{StaticResource AccentBrush}">
+                            <Path Data="{StaticResource DriveGlyph}" Stroke="White" StrokeThickness="1.5"
+                                  Fill="Transparent" Stretch="Uniform" Margin="6" />
+                        </Border>
+                        <TextBlock Text="APFS 设备" FontSize="15" FontWeight="SemiBold"
+                                   VerticalAlignment="Center" Margin="9,0,0,0" />
+                    </StackPanel>
+
+                    <!-- 底部：写入模式 + 权限状态 -->
+                    <Border DockPanel.Dock="Bottom" Padding="12,10,12,12">
+                        <StackPanel>
+                            <ToggleButton x:Name="ToggleWriteMode" Style="{StaticResource WriteToggle}"
+                                          Content="写入模式：关闭" Click="OnToggleWriteMode" />
+                            <TextBlock x:Name="TxtAdmin" Text="权限：未提权" FontSize="11"
+                                       Foreground="{StaticResource WarningBrush}" Margin="4,8,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="8,0,8,8">
+                        <StackPanel>
+                            <TextBlock x:Name="TxtDeviceHeader" Text="设备（0）"
+                                       Foreground="{StaticResource SubtleBrush}" FontSize="11"
+                                       FontWeight="SemiBold" Margin="10,8,0,4" />
+                            <ListBox x:Name="DeviceList" SelectionChanged="OnDeviceSelected" MaxHeight="190">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="24" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Path Grid.Column="0" Data="{StaticResource DriveGlyph}" Stroke="#A1A1A6"
+                                                  StrokeThickness="1.3" Stretch="Uniform" Width="15" Height="15"
+                                                  VerticalAlignment="Top" Margin="0,2,0,0" />
+                                            <StackPanel Grid.Column="1" Margin="4,0,0,0">
+                                                <TextBlock Text="{Binding Title}" FontSize="12.5"
+                                                           TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding Subtitle}" FontSize="11"
+                                                           Foreground="{StaticResource MutedBrush}"
+                                                           TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+
+                            <TextBlock Text="卷" Foreground="{StaticResource SubtleBrush}" FontSize="11"
+                                       FontWeight="SemiBold" Margin="10,12,0,4" />
+                            <TextBlock x:Name="TxtVolumeWarning" Text="" TextWrapping="Wrap"
+                                       Foreground="{StaticResource WarningBrush}" FontSize="11"
+                                       Margin="10,2,0,4" Visibility="Collapsed" />
+                            <ListBox x:Name="VolumeList" SelectionChanged="OnVolumeSelected" MaxHeight="150">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Title}" FontSize="12.5"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding Subtitle}" FontSize="11"
+                                                       Foreground="{StaticResource MutedBrush}"
+                                                       TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+
+                            <TextBlock Text="功能" Foreground="{StaticResource SubtleBrush}" FontSize="11"
+                                       FontWeight="SemiBold" Margin="10,14,0,4" />
+                            <RadioButton x:Name="NavGeneral" GroupName="Nav" Style="{StaticResource SidebarNav}"
+                                         Content="常规" Checked="OnNavChanged" IsChecked="True" />
+                            <RadioButton x:Name="NavFiles" GroupName="Nav" Style="{StaticResource SidebarNav}"
+                                         Content="文件" Checked="OnNavChanged" />
+                            <RadioButton x:Name="NavLogs" GroupName="Nav" Style="{StaticResource SidebarNav}"
+                                         Content="日志" Checked="OnNavChanged" />
+
+                            <TextBlock Text="操作" Foreground="{StaticResource SubtleBrush}" FontSize="11"
+                                       FontWeight="SemiBold" Margin="10,14,0,4" />
+                            <Button x:Name="BtnRefresh" Content="刷新设备" Style="{StaticResource SidebarButton}"
+                                    Click="OnRefreshDevices" />
+                            <Button x:Name="BtnOpenImage" Content="打开镜像…" Style="{StaticResource SidebarButton}"
+                                    Click="OnOpenImage" />
+                            <Button x:Name="BtnOpenLogs" Content="打开日志目录" Style="{StaticResource SidebarButton}"
+                                    Click="OnOpenLogs" />
+                            <Button x:Name="BtnElevate" Content="以管理员重启" Style="{StaticResource SidebarButton}"
+                                    Click="OnElevate" />
+
+                            <TextBlock Text="挂载到资源管理器" Foreground="{StaticResource SubtleBrush}" FontSize="11"
+                                       FontWeight="SemiBold" Margin="10,14,0,4" />
+                            <Button x:Name="BtnMount" Content="挂载到「此电脑」" Style="{StaticResource SidebarButton}"
+                                    Click="OnMountToExplorer" />
+                            <Button x:Name="BtnUnmount" Content="卸载全部挂载盘符" Style="{StaticResource SidebarButton}"
+                                    Click="OnUnmountAll" IsEnabled="False" />
+                            <Button x:Name="BtnInstallDriver" Content="安装/修复挂载驱动" Style="{StaticResource SidebarButton}"
+                                    Click="OnInstallDriver" />
+                            <CheckBox x:Name="ChkAutoMount" Content="磁盘接入自动挂载（开机后台生效）"
+                                      Foreground="{StaticResource ForegroundBrush}" FontSize="12"
+                                      Margin="10,10,10,4" Checked="OnAutoMountChanged" Unchecked="OnAutoMountChanged" />
+                            <TextBlock x:Name="TxtMountInfo" Text="未挂载到资源管理器" Foreground="{StaticResource MutedBrush}"
+                                       FontSize="11" Margin="10,4,10,8" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+
+            <!-- 主内容 -->
+            <Grid Grid.Column="1">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <!-- 顶部设备信息（对应 Apple 设备顶部图标 + 名称 + 容量） -->
+                <Border Grid.Row="0" Padding="28,22,28,14">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <Border Grid.Column="0" Width="64" Height="64" CornerRadius="14"
+                                Background="#242426" BorderBrush="#353538" BorderThickness="1">
+                            <Path Data="{StaticResource DriveGlyph}" Stroke="#E5E5EA" StrokeThickness="1.2"
+                                  Fill="Transparent" Stretch="Uniform" Margin="12" />
+                        </Border>
+
+                        <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="TxtHeaderTitle" Text="未连接设备" FontSize="23" FontWeight="SemiBold"
+                                       TextTrimming="CharacterEllipsis" />
+                            <TextBlock x:Name="TxtHeaderSubtitle" Text="请选择左侧设备，或打开 APFS 镜像文件"
+                                       FontSize="12.5" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0"
+                                       TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="BtnVerify" Content="完整性校验" Style="{StaticResource ToolButton}"
+                                    Click="OnVerify" IsEnabled="False" />
+                            <Button x:Name="BtnEject" Content="安全弹出" Style="{StaticResource ToolButton}"
+                                    Click="OnEject" IsEnabled="False" Margin="0" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- 视图区域 -->
+                <Grid Grid.Row="1">
+
+                    <!-- 常规 -->
+                    <ScrollViewer x:Name="PanelGeneral" VerticalScrollBarVisibility="Auto" Padding="28,4,28,24">
+                        <StackPanel MaxWidth="840" HorizontalAlignment="Left">
+                            <TextBlock Text="存储" Style="{StaticResource SectionTitle}" />
+                            <TextBlock x:Name="TxtOverviewStorage" Text="尚未打开容器。" TextWrapping="Wrap"
+                                       Foreground="{StaticResource MutedBrush}" FontSize="12.5" Margin="0,0,0,16" />
+
+                            <TextBlock Text="卷" Style="{StaticResource SectionTitle}" />
+                            <TextBlock x:Name="TxtOverviewVolume" Text="未选择卷。" TextWrapping="Wrap" LineHeight="21"
+                                       Foreground="{StaticResource MutedBrush}" FontSize="12.5" Margin="0,0,0,16" />
+
+                            <TextBlock Text="容器" Style="{StaticResource SectionTitle}" />
+                            <TextBlock x:Name="TxtOverviewContainer" Text="未打开容器。" TextWrapping="Wrap" LineHeight="21"
+                                       Foreground="{StaticResource MutedBrush}" FontSize="12.5" Margin="0,0,0,16" />
+
+                            <TextBlock Text="安全性" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="写入采用等长覆盖写：只改文件数据块、不触碰 APFS 元数据；写入前强制完整性校验与块级撤销日志备份，写入后 SHA-256 回读校验，不一致自动回滚。加密卷、Fusion 容器及被克隆或快照共享的块一律拒绝写入。"
+                                       TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" FontSize="12.5"
+                                       Margin="0,0,0,8" />
+                            <TextBlock x:Name="TxtVerifyResult" Text="完整性校验：尚未执行" TextWrapping="Wrap"
+                                       Foreground="{StaticResource MutedBrush}" FontSize="12.5" Margin="0,0,0,16" />
+
+                            <TextBlock Text="提示" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="· 访问物理磁盘需要管理员权限；未提权时物理磁盘只读，镜像文件仍可读写。&#10;· 在「文件」页中双击目录进入，双击文件预览；把本地文件拖入窗口可按等长覆盖写入。"
+                                       TextWrapping="Wrap" LineHeight="21" Foreground="{StaticResource MutedBrush}"
+                                       FontSize="12.5" />
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- 文件 -->
+                    <Grid x:Name="PanelFiles" Visibility="Collapsed" Margin="28,4,24,16">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <Border Grid.Row="0" Background="{StaticResource CardBackground}"
+                                BorderBrush="{StaticResource PanelBorder}" BorderThickness="1"
+                                CornerRadius="8" Padding="10,8">
+                            <DockPanel>
+                                <Button x:Name="BtnUp" DockPanel.Dock="Left" Content="↑ 上级"
+                                        Style="{StaticResource ToolButton}" Padding="10,4" Margin="0,0,10,0"
+                                        Click="OnNavigateUp" IsEnabled="False" />
+                                <TextBlock x:Name="TxtItemCount" DockPanel.Dock="Right" Text=""
+                                           VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"
+                                           FontSize="11.5" />
+                                <TextBlock x:Name="TxtPath" Text="未打开卷" VerticalAlignment="Center"
+                                           Foreground="{StaticResource MutedBrush}" FontSize="12.5"
+                                           TextTrimming="CharacterEllipsis" />
+                            </DockPanel>
+                        </Border>
+
+                        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,10,0,8">
+                            <Button x:Name="BtnExport" Content="导出选中文件…" Style="{StaticResource ToolButton}"
+                                    Click="OnExport" IsEnabled="False" />
+                            <Button x:Name="BtnImport" Content="等长覆盖写入…" Style="{StaticResource ToolButton}"
+                                    Click="OnImportOverwrite" IsEnabled="False" />
+                            <TextBlock Text="双击目录进入 · 双击文件预览 · 拖入本地文件可等长覆盖"
+                                       Foreground="{StaticResource SubtleBrush}" FontSize="11.5"
+                                       VerticalAlignment="Center" Margin="6,0,0,0" />
+                        </StackPanel>
+
+                        <Grid Grid.Row="2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="360" />
+                            </Grid.ColumnDefinitions>
+
+                            <Border Grid.Column="0" Background="{StaticResource CardBackground}"
+                                    BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="8">
+                                <ListView x:Name="FileList" SelectionChanged="OnFileSelected"
+                                          MouseDoubleClick="OnFileDoubleClick" PreviewMouseMove="OnFileListMouseMove"
+                                          ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                    <ListView.View>
+                                        <GridView>
+                                            <GridViewColumn Header="名称" Width="330" DisplayMemberBinding="{Binding Name}" />
+                                            <GridViewColumn Header="大小" Width="96" DisplayMemberBinding="{Binding SizeText}" />
+                                            <GridViewColumn Header="修改时间" Width="150"
+                                                            DisplayMemberBinding="{Binding ModifiedTime, StringFormat={}{0:yyyy-MM-dd HH:mm}}" />
+                                            <GridViewColumn Header="权限" Width="110" DisplayMemberBinding="{Binding Mode}" />
+                                        </GridView>
+                                    </ListView.View>
+                                </ListView>
+                            </Border>
+
+                            <Border Grid.Column="1" Background="{StaticResource CardBackground}"
+                                    BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="8"
+                                    Margin="10,0,0,0">
+                                <DockPanel Margin="12">
+                                    <TextBlock x:Name="TxtPreviewTitle" DockPanel.Dock="Top" Text="预览"
+                                               Foreground="{StaticResource MutedBrush}" FontSize="11.5" Margin="0,0,0,6" />
+                                    <Border DockPanel.Dock="Top" Height="1" Background="{StaticResource PanelBorder}"
+                                            Margin="0,0,0,8" />
+                                    <ScrollViewer DockPanel.Dock="Bottom" Height="188"
+                                                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                        <TextBlock x:Name="TxtInfo" Text="选择文件查看属性" TextWrapping="Wrap"
+                                                   FontSize="11.5" Foreground="#C7C7CC" />
+                                    </ScrollViewer>
+                                    <TextBlock DockPanel.Dock="Bottom" Text="属性" Foreground="{StaticResource MutedBrush}"
+                                               FontSize="11.5" Margin="0,6,0,4" />
+                                    <Border DockPanel.Dock="Bottom" Height="1" Background="{StaticResource PanelBorder}"
+                                            Margin="0,8,0,0" />
+                                    <Grid>
+                                        <TextBox x:Name="PreviewTextBox" IsReadOnly="True" AcceptsReturn="True"
+                                                 VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                                                 TextWrapping="NoWrap" FontSize="11.5" Visibility="Collapsed" />
+                                        <Image x:Name="PreviewImage" Stretch="Uniform" Visibility="Collapsed" />
+                                        <TextBlock x:Name="TxtPreviewHint" Text="双击文件查看预览（文本 / 十六进制 / 图片）"
+                                                   TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" FontSize="12" />
+                                    </Grid>
+                                </DockPanel>
+                            </Border>
+                        </Grid>
+                    </Grid>
+
+                    <!-- 日志 -->
+                    <Grid x:Name="PanelLogs" Visibility="Collapsed" Margin="28,4,24,16">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <StackPanel Grid.Row="0" Margin="0,0,0,8">
+                            <TextBlock Text="操作日志" Style="{StaticResource SectionTitle}" Margin="0,0,0,2" />
+                            <TextBlock x:Name="TxtLogPath" Text="" Foreground="{StaticResource MutedBrush}"
+                                       FontSize="11.5" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <Border Grid.Row="1" Background="{StaticResource CardBackground}"
+                                BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="8" Padding="8">
+                            <ListBox x:Name="LogList" FontFamily="Consolas, Cascadia Mono" FontSize="11.5"
+                                     VirtualizingPanel.IsVirtualizing="True" ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding}" TextWrapping="NoWrap"
+                                                   FontFamily="Consolas, Cascadia Mono" FontSize="11.5"
+                                                   Foreground="#C7C7CC" />
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </Grid>
+        </Grid>
+    </DockPanel>
+</Window>

@@ -1,0 +1,31 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Apfs.Core\Apfs.Core.csproj" />
+    <ProjectReference Include="..\Apfs.Mount\Apfs.Mount.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="..\..\installer\drivers\Dokan_x64.msi" Link="drivers\Dokan_x64.msi" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <AssemblyName>Apfs.App</AssemblyName>
+    <RootNamespace>Apfs.App</RootNamespace>
+    <AssemblyTitle>APFS 设备</AssemblyTitle>
+    <Product>APFS Toolkit</Product>
+    <Company>APFS Toolkit</Company>
+    <Description>Windows 下的 APFS 读写挂载工具（资源管理器盘符 + 快照只读挂载）</Description>
+    <Version>1.1.1</Version>
+    <FileVersion>1.1.1.0</FileVersion>
+    <AssemblyVersion>1.1.1.0</AssemblyVersion>
+    <InformationalVersion>1.1.1</InformationalVersion>
+  </PropertyGroup>
+
+</Project>

@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Apfs.App/Apfs.App.csproj" />
+    <Project Path="src/Apfs.Core/Apfs.Core.csproj" />
+    <Project Path="src/Apfs.Mount/Apfs.Mount.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Apfs.Tests/Apfs.Tests.csproj" />
+  </Folder>
+</Solution>

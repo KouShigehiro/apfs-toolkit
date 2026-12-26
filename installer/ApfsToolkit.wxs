@@ -1,0 +1,110 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="APFS 设备"
+           Manufacturer="APFS Toolkit"
+           Version="1.1.1.0"
+           UpgradeCode="8f4c2e1a-6b7d-4f3e-9a5c-2d8e1b7f6c40"
+           Scope="perMachine"
+           Compressed="yes">
+
+    <MajorUpgrade DowngradeErrorMessage="已安装较新版本的 [ProductName]，请先卸载后再安装。" />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Icon Id="AppIcon" SourceFile="..\src\Apfs.App\Assets\app.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+    <Property Id="ARPCOMMENTS" Value="Windows 下的 APFS 读写挂载工具（资源管理器盘符 + 快照只读挂载）" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="APFS Toolkit">
+        <Directory Id="DRIVERSFOLDER" Name="drivers" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="AppMenuFolder" Name="APFS 设备" />
+    </StandardDirectory>
+    <StandardDirectory Id="DesktopFolder" />
+
+    <Feature Id="MainFeature" Title="APFS 设备" Level="1">
+      <ComponentGroupRef Id="AppFiles" />
+      <ComponentRef Id="cmpDokanMsi" />
+      <ComponentRef Id="StartMenuShortcut" />
+      <ComponentRef Id="DesktopShortcut" />
+    </Feature>
+
+    <!-- 安装后注册开机后台自动挂载计划任务（最高权限，登录时运行自动挂载守护参数） -->
+    <CustomAction Id="CAInstallAutoMount" Directory="INSTALLFOLDER"
+                  ExeCommand='schtasks.exe /Create /TN &quot;APFSToolkitAutoMount&quot; /TR &quot;\&quot;[#filMainExe]\&quot; --automount&quot; /SC ONLOGON /RL HIGHEST /F'
+                  Execute="deferred" Impersonate="no" Return="ignore" />
+    <CustomAction Id="CARemoveAutoMount" Directory="INSTALLFOLDER"
+                  ExeCommand='schtasks.exe /Delete /TN "APFSToolkitAutoMount" /F'
+                  Execute="deferred" Impersonate="no" Return="ignore" />
+    <InstallExecuteSequence>
+      <Custom Action="CAInstallAutoMount" After="InstallFiles" Condition="NOT Installed" />
+      <Custom Action="CARemoveAutoMount" Before="RemoveFiles" Condition="REMOVE=&quot;ALL&quot;" />
+    </InstallExecuteSequence>
+  </Package>
+
+  <!-- 主程序文件（发布输出，框架依赖 .NET 8 Desktop Runtime） -->
+  <Fragment>
+    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
+      <Component Id="cmpMainExe" Guid="*">
+        <File Id="filMainExe" Source="..\publish\Apfs.App.exe" KeyPath="yes" />
+      </Component>
+      <Component Id="cmpAppDll" Guid="*">
+        <File Id="filAppDll" Source="..\publish\Apfs.App.dll" KeyPath="yes" />
+      </Component>
+      <Component Id="cmpCoreDll" Guid="*">
+        <File Id="filCoreDll" Source="..\publish\Apfs.Core.dll" KeyPath="yes" />
+      </Component>
+      <Component Id="cmpMountDll" Guid="*">
+        <File Id="filMountDll" Source="..\publish\Apfs.Mount.dll" KeyPath="yes" />
+      </Component>
+      <Component Id="cmpDokanNetDll" Guid="*">
+        <File Id="filDokanNetDll" Source="..\publish\DokanNet.dll" KeyPath="yes" />
+      </Component>
+      <Component Id="cmpLtrExtensions" Guid="*">
+        <File Id="filLtrExtensions" Source="..\publish\LTRData.Extensions.dll" KeyPath="yes" />
+      </Component>
+      <Component Id="cmpLtrExtensionsNative" Guid="*">
+        <File Id="filLtrExtensionsNative" Source="..\publish\LTRData.Extensions.Native.dll" KeyPath="yes" />
+      </Component>
+      <Component Id="cmpBclAsync" Guid="*">
+        <File Id="filBclAsync" Source="..\publish\Microsoft.Bcl.AsyncInterfaces.dll" KeyPath="yes" />
+      </Component>
+      <Component Id="cmpDepsJson" Guid="*">
+        <File Id="filDepsJson" Source="..\publish\Apfs.App.deps.json" KeyPath="yes" />
+      </Component>
+      <Component Id="cmpRuntimeConfig" Guid="*">
+        <File Id="filRuntimeConfig" Source="..\publish\Apfs.App.runtimeconfig.json" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+
+  <!-- 随附 Dokan 驱动安装包（程序内「安装挂载驱动」按钮调用） -->
+  <Fragment>
+    <DirectoryRef Id="DRIVERSFOLDER">
+      <Component Id="cmpDokanMsi" Guid="*">
+        <File Id="filDokanMsi" Source="..\publish\drivers\Dokan_x64.msi" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+  </Fragment>
+
+  <!-- 开始菜单与桌面快捷方式 -->
+  <Fragment>
+    <DirectoryRef Id="AppMenuFolder">
+      <Component Id="StartMenuShortcut" Guid="*">
+        <Shortcut Id="StartMenuSC" Name="APFS 设备" Description="APFS 设备 — Windows APFS 读写工具"
+                  Target="[INSTALLFOLDER]Apfs.App.exe" WorkingDirectory="INSTALLFOLDER" Icon="AppIcon" />
+        <RemoveFolder Id="RemoveAppMenuFolder" Directory="AppMenuFolder" On="uninstall" />
+        <RegistryValue Root="HKLM" Key="Software\APFS Toolkit" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+    <DirectoryRef Id="DesktopFolder">
+      <Component Id="DesktopShortcut" Guid="*">
+        <Shortcut Id="DesktopSC" Name="APFS 设备" Description="APFS 设备 — Windows APFS 读写工具"
+                  Target="[INSTALLFOLDER]Apfs.App.exe" WorkingDirectory="INSTALLFOLDER" Icon="AppIcon" />
+        <RegistryValue Root="HKLM" Key="Software\APFS Toolkit" Name="DesktopShortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+  </Fragment>
+</Wix>

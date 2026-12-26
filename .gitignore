@@ -1,0 +1,25 @@
+# .NET
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+publish/
+dist/
+artifacts/
+AppPackages/
+*.user
+*.suo
+*.pdb
+*.nupkg
+*.binlog
+
+# 打包输出与第三方驱动（随安装包分发，不入库）
+installer/out/
+installer/drivers/*.msi
+
+# IDE / OS
+.vs/
+.idea/
+.vscode/
+Thumbs.db
+.DS_Store
